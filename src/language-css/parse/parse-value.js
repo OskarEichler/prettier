@@ -59,11 +59,13 @@ function parseValueNode(valueNode, options) {
       const groups = node.group?.groups ?? [];
 
       // Create a view with any top-level comma groups flattened.
-      let groupList = [];
+      const groupList = [];
       for (let i = 0; i < groups.length; i++) {
         const group = groups[i];
         if (group.type === "comma_group") {
-          groupList = [...groupList, ...group.groups];
+          for (const child of group.groups) {
+            groupList.push(child);
+          }
         } else {
           groupList.push(group);
         }
