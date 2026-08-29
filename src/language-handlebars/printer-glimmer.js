@@ -421,24 +421,21 @@ function print(path, options, print) {
 
 /* ElementNode print helpers */
 
-function sortByLoc(a, b) {
-  return locStart(a) - locStart(b);
-}
-
 function printStartingTag(path, print) {
   const { node } = path;
 
   const types = ["attributes", "modifiers", "comments"].filter((property) =>
     isNonEmptyArray(node[property]),
   );
-  const attributes = types.flatMap((type) => node[type]).sort(sortByLoc);
-
-  for (const attributeType of types) {
-    path.each(({ node }) => {
-      const index = attributes.indexOf(node);
-      attributes[index] = [line, print()];
-    }, attributeType);
-  }
+  const attributes = types
+    .flatMap((type) =>
+      path.map(
+        ({ node }) => ({ offset: locStart(node), doc: [line, print()] }),
+        type,
+      ),
+    )
+    .sort((a, b) => a.offset - b.offset)
+    .map(({ doc }) => doc);
 
   if (isNonEmptyArray(node.blockParams)) {
     attributes.push(line, printBlockParams(node));
@@ -779,11 +776,7 @@ function printPath(path, print) {
 
 function printParams(path, print) {
   const { node } = path;
-  const parts = [];
-
-  if (node.params.length > 0) {
-    parts.push(...path.map(print, "params"));
-  }
+  const parts = path.map(print, "params");
 
   if (node.hash?.pairs.length > 0) {
     parts.push(print("hash"));
